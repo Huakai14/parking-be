@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id      String    @id @default(uuid())
+  line_user_id String    @unique
+  display_name String
+  picture_url  String?
+  created_at   DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Admin {
+  admin_id   String    @id @default(uuid())
+  username   String    @unique
+  password   String
+  name       String
+  created_at DateTime  @default(now())
+  payments   Payment[]
+}
+
+model Slot {
+  slot_id   String     @id @default(uuid())
+  name      String
+  zone      String
+  status    SlotStatus @default(available)
+  sessions  Session[]
+}
+
+model Setting {
+  id              Int @id @default(autoincrement())
+  price_per_hour  Int
+  lock_fee        Int
+  warning_minutes Int @default(10)
+}
+
+model Session {
+  session_id   String        @id @default(uuid())
+  slot_id      String
+  user_id      String
+  start_time   DateTime
+  end_time     DateTime
+  hours_paid   Int
+  status       SessionStatus @default(pending_payment)
+  slot         Slot          @relation(fields: [slot_id], references: [slot_id])
+  user         User          @relation(fields: [user_id], references: [user_id])
+  payments     Payment[]
+}
+
+model Payment {
+  payment_id   String        @id @default(uuid())
+  session_id   String
+  amount       Int
+  type         PaymentType
+  status       PaymentStatus @default(pending)
+  confirmed_by String?
+  confirmed_at DateTime?
+  session      Session       @relation(fields: [session_id], references: [session_id])
+  admin        Admin?        @relation(fields: [confirmed_by], references: [admin_id])
+}
+
+enum SlotStatus {
+  available
+  occupied
+}
+
+enum SessionStatus {
+  pending_payment
+  active
+  overdue
+  locked
+  completed
+}
+
+enum PaymentType {
+  parking
+  extension
+  lock_fee
+}
+
+enum PaymentStatus {
+  pending
+  confirmed
+}
